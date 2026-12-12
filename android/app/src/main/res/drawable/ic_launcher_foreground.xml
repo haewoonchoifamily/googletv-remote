@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 리모컨 몸체 -->
+    <path android:fillColor="#262A33" android:pathData="M42,28h24a6,6 0 0 1 6,6v40a6,6 0 0 1 -6,6h-24a6,6 0 0 1 -6,-6v-40a6,6 0 0 1 6,-6z" />
+    <!-- 방향키 링 -->
+    <path android:fillColor="#8AB4F8" android:pathData="M54,38a10,10 0 1 1 0,20a10,10 0 1 1 0,-20z M54,43a5,5 0 1 0 0,10a5,5 0 1 0 0,-10z" />
+    <!-- 버튼 -->
+    <path android:fillColor="#E9EBF0" android:pathData="M46,64h6v4h-6z M56,64h6v4h-6z M46,71h6v4h-6z M56,71h6v4h-6z" />
+</vector>

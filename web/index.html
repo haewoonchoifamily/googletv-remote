@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>TV 리모컨</title>
+<style>
+:root{
+  --bg:#111318;--panel:#1b1e25;--btn:#262a33;--btn-hi:#323743;--text:#e9ebf0;--muted:#8b919e;
+  --accent:#8ab4f8;--red:#f28b82;--green:#81c995;--ring:#2d323c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+body{display:flex;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.wrap{width:100%;max-width:420px;padding:12px 16px calc(20px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none}
+.dot.on{background:var(--green)}
+.dot.wait{background:#fdd663}
+.tvname{flex:1;min-width:0}
+.tvname b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvname small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;color:inherit;border:0;background:var(--btn);border-radius:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:background .08s,transform .08s}
+button:active,button.pressed{background:var(--btn-hi);transform:scale(.95)}
+button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:12px;background:transparent}
+.icon-btn:active{background:var(--btn)}
+.icon-btn.active{color:#fdd663}
+.row{display:grid;gap:12px;margin-bottom:14px}
+.r3{grid-template-columns:repeat(3,1fr)}
+.r4{grid-template-columns:repeat(4,1fr)}
+.r3 button,.r4 button{height:clamp(44px,6.5vh,56px)}
+.power{color:var(--red)}
+/* 방향키 */
+.dpad{position:relative;width:min(72vw,270px,32vh);aspect-ratio:1;margin:4px auto 14px;border-radius:50%;
+  background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring)}
+.dpad button{position:absolute;background:transparent;border-radius:0}
+.dpad button:active{background:rgba(255,255,255,.06)}
+.dpad .up{top:0;left:30%;width:40%;height:30%;border-radius:50% 50% 0 0/100% 100% 0 0}
+.dpad .down{bottom:0;left:30%;width:40%;height:30%;border-radius:0 0 50% 50%/0 0 100% 100%}
+.dpad .left{left:0;top:30%;width:30%;height:40%;border-radius:50% 0 0 50%/50% 0 0 50%}
+.dpad .right{right:0;top:30%;width:30%;height:40%;border-radius:0 50% 50% 0/0 50% 50% 0}
+.dpad .ok{left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:var(--btn);
+  box-shadow:0 0 0 1px var(--ring);font-weight:600;font-size:15px}
+.dpad .ok:active{background:var(--btn-hi)}
+.dpad svg{color:var(--muted)}
+/* 방향키 ↔ 터치패드 */
+.nav{position:relative}
+.touchpad{display:none;position:relative;height:min(72vw,270px,32vh);margin:4px 0 14px;border-radius:24px;
+  background:var(--panel);box-shadow:inset 0 0 0 1px var(--ring);overflow:hidden;touch-action:none;
+  background-image:radial-gradient(circle,rgba(255,255,255,.05) 1px,transparent 1.5px);background-size:22px 22px}
+.nav.pad .dpad{display:none}
+.nav.pad .touchpad{display:block}
+.tp-hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:12px;color:var(--muted);pointer-events:none}
+.tp-dot{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+  background:radial-gradient(circle,rgba(138,180,248,.45),rgba(138,180,248,0) 70%);opacity:0;transition:opacity .15s;pointer-events:none}
+.touchpad.active .tp-dot{opacity:1}
+.tp-arrow{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;opacity:0;pointer-events:none;
+  border:solid var(--accent);border-width:0 5px 5px 0;border-radius:4px;transition:opacity .25s}
+.tp-arrow.show{opacity:.35;transition:none}
+.nav-toggle{position:absolute;top:0;right:0;width:44px;height:44px;border-radius:14px;background:var(--btn);color:var(--muted);z-index:2}
+.nav-toggle svg{width:22px;height:22px}
+/* 볼륨/채널 */
+.rockers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.rocker{display:flex;flex-direction:column;background:var(--btn);border-radius:28px;overflow:hidden}
+.rocker button{height:clamp(46px,6.5vh,58px);background:transparent;border-radius:0}
+.rocker span{text-align:center;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.mid{display:flex;flex-direction:column;gap:12px}
+.mid button{flex:1}
+.vol-bar{height:4px;background:var(--btn);border-radius:2px;margin:-4px 0 14px;overflow:hidden}
+.vol-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+/* 바로가기 */
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.apps button{height:52px;font-size:14px;font-weight:700;gap:8px;border-radius:14px}
+.apps svg{width:22px;height:22px;stroke:none}
+.label{font-size:12px;color:var(--muted);margin:4px 2px 8px}
+/* 시트 */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.show{display:flex}
+.sheet .card{width:100%;max-width:420px;background:var(--panel);border-radius:20px 20px 0 0;
+  padding:20px 16px calc(24px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.card h2{font-size:18px;margin:0 0 4px}
+.card p{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.5}
+.tv-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.tv-list button{justify-content:space-between;padding:14px 16px;text-align:left;gap:12px}
+.tv-list .info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.tv-list .info b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-list small{color:var(--muted)}
+.tv-list svg{flex:none;color:var(--accent)}
+.tv-list button.current{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.diag{font-size:11px;color:var(--muted);opacity:.8;margin:6px 2px 0;word-break:break-all}
+.sleep-badge{position:absolute;top:2px;right:0;font-size:10px;font-weight:700;background:#fdd663;color:#3a2c00;border-radius:999px;padding:1px 5px;line-height:1.4}
+.sleep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 4px}
+.sleep-grid button{height:52px;font-weight:700;font-size:15px}
+.sleep-now{background:rgba(253,214,99,.12);color:#fdd663;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px;display:none}
+.badge{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--btn-hi);color:var(--muted);flex:none}
+.badge.on{background:rgba(129,201,149,.15);color:var(--green)}
+input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--ring);border-radius:12px;
+  padding:13px 14px;width:100%;outline:none;user-select:text;-webkit-user-select:text}
+input:focus{border-color:var(--accent)}
+.inline{display:flex;gap:8px}
+.inline button{padding:0 18px;flex:none;background:var(--accent);color:#0b1a33;font-weight:600}
+.code{font-size:28px;letter-spacing:.4em;text-align:center;text-transform:uppercase}
+.primary{width:100%;height:50px;background:var(--accent);color:#0b1a33;font-weight:700;margin-top:12px}
+.ghost{width:100%;height:44px;background:transparent;color:var(--muted);margin-top:6px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#30343d;color:var(--text);padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;
+  transition:all .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-top-color:transparent;
+  border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.disabled .remote{opacity:.35;pointer-events:none}
+#kbd{margin-bottom:14px;display:none}
+#kbd.show{display:flex}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <span class="dot" id="dot"></span>
+    <div class="tvname"><b id="tvName">연결 안 됨</b><small id="tvSub">TV를 선택하세요</small></div>
+    <button class="icon-btn" id="sleepBtn" title="취침 타이머" aria-label="취침 타이머">
+      <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="sleep-badge" id="sleepBadge" hidden></span></button>
+    <button class="icon-btn" id="kbdBtn" title="키보드 입력" aria-label="키보드 입력">
+      <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+    <button class="icon-btn" id="setupBtn" title="TV 연결" aria-label="TV 연결">
+      <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+  </header>
+
+  <div class="remote">
+    <div class="inline" id="kbd">
+      <input id="kbdInput" placeholder="TV에 입력할 텍스트" enterkeyhint="send" autocomplete="off">
+      <button id="kbdSend">보내기</button>
+    </div>
+
+    <div class="row r3">
+      <button class="power" data-key="POWER" aria-label="전원">
+        <svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+      <button data-key="TV_INPUT" aria-label="입력 전환">
+        <svg viewBox="0 0 24 24"><path d="M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6"/><path d="M14 3h7v7M21 3 11 13"/></svg></button>
+      <button data-key="SETTINGS" aria-label="설정">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+
+    <div class="nav" id="nav">
+      <div class="dpad">
+        <button class="up" data-key="DPAD_UP" data-repeat aria-label="위"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+        <button class="left" data-key="DPAD_LEFT" data-repeat aria-label="왼쪽"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="ok" data-key="DPAD_CENTER" aria-label="확인">OK</button>
+        <button class="right" data-key="DPAD_RIGHT" data-repeat aria-label="오른쪽"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button class="down" data-key="DPAD_DOWN" data-repeat aria-label="아래"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+      <div class="touchpad" id="touchpad" aria-label="터치패드">
+        <span class="tp-hint">밀어서 이동 · 탭 = OK · 길게 = 길게 OK</span>
+        <span class="tp-dot" id="tpDot"></span>
+        <span class="tp-arrow" id="tpArrow"></span>
+      </div>
+      <button class="nav-toggle" id="navToggle" aria-label="방향키/터치패드 전환"></button>
+    </div>
+
+    <div class="row r3">
+      <button data-key="BACK" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button data-key="HOME" aria-label="홈"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+      <button data-key="ASSIST" aria-label="어시스턴트"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
+    </div>
+
+    <div class="apps" id="apps"></div>
+
+    <div class="vol-bar"><i id="volFill"></i></div>
+    <div class="rockers">
+      <div class="rocker">
+        <button data-key="VOLUME_UP" data-repeat aria-label="볼륨 업"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <span id="volLabel">VOL</span>
+        <button data-key="VOLUME_DOWN" data-repeat aria-label="볼륨 다운"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      </div>
+      <div class="mid">
+        <button data-key="VOLUME_MUTE" id="muteBtn" aria-label="음소거"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6M17 9l6 6"/></svg></button>
+        <button data-key="MEDIA_PLAY_PAUSE" aria-label="재생/일시정지"><svg viewBox="0 0 24 24"><path d="m5 4 9 8-9 8zM16 5v14M20 5v14"/></svg></button>
+      </div>
+      <div class="rocker">
+        <button data-key="CHANNEL_UP" data-repeat aria-label="채널 업"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+        <span>CH</span>
+        <button data-key="CHANNEL_DOWN" data-repeat aria-label="채널 다운"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+    </div>
+
+    <div class="row r4">
+      <button data-key="MEDIA_PREVIOUS" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8zM5 19V5"/></svg></button>
+      <button data-key="MEDIA_REWIND" data-repeat aria-label="되감기"><svg viewBox="0 0 24 24"><path d="m11 19-9-7 9-7zM22 19l-9-7 9-7z"/></svg></button>
+      <button data-key="MEDIA_FAST_FORWARD" data-repeat aria-label="빨리 감기"><svg viewBox="0 0 24 24"><path d="m13 19 9-7-9-7zM2 19l9-7-9-7z"/></svg></button>
+      <button data-key="MEDIA_NEXT" aria-label="다음"><svg viewBox="0 0 24 24"><path d="m5 4 10 8-10 8zM19 5v14"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- 연결 / 페어링 시트 -->
+<div class="sheet" id="sheet">
+  <div class="card">
+    <div id="stepFind">
+      <h2>TV 연결</h2>
+      <p>같은 Wi-Fi에 연결된 TV 목록입니다. 조작할 TV를 선택하세요.</p>
+      <div class="tv-list" id="tvList"></div>
+      <button class="ghost" id="rescan">다시 검색</button>
+      <div class="label" style="margin-top:12px">목록에 없나요? IP 주소로 직접 연결</div>
+      <div class="inline">
+        <input id="ipInput" placeholder="예: 192.168.0.23" inputmode="decimal" autocomplete="off">
+        <button id="ipConnect">연결</button>
+      </div>
+      <button class="ghost" id="repairBtn" style="display:none">다시 페어링 (TV에서 이 휴대폰을 지웠을 때만)</button>
+      <button class="ghost" id="disconnectBtn" style="display:none;color:var(--red)">연결 해제</button>
+      <button class="ghost" id="closeSheet">닫기</button>
+    </div>
+    <div id="stepPair" style="display:none">
+      <h2>페어링 코드 입력</h2>
+      <p>TV 화면에 표시된 6자리 코드를 입력하세요.<br>한 번만 하면 이후에는 자동으로 연결됩니다.</p>
+      <input id="codeInput" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="primary" id="pairBtn">페어링</button>
+      <button class="ghost" id="pairCancel">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- TV(동축) 입력 전환 방식 -->
+<div class="sheet" id="tvModeSheet">
+  <div class="card">
+    <h2>TV 버튼 동작</h2>
+    <p>홈 화면에서 TV를 선택해 방송이 나오는 상태에서 <b>"지금 TV 화면을 TV 버튼으로 저장"</b>을 누르면, 그 다음부터 TV 버튼이 같은 화면을 엽니다.</p>
+    <div class="tv-list" id="tvModeList"></div>
+    <button class="ghost" id="tvModeClose">닫기</button>
+  </div>
+</div>
+
+<!-- 취침 타이머 시트 -->
+<div class="sheet" id="sleepSheet">
+  <div class="card">
+    <h2>취침 타이머</h2>
+    <p>정한 시간이 지나면 TV를 자동으로 끕니다. 앱을 닫거나 휴대폰 화면이 꺼져도 동작합니다.</p>
+    <div class="sleep-now" id="sleepNow"></div>
+    <div class="sleep-grid" id="sleepGrid"></div>
+    <button class="ghost" id="sleepCancel" style="display:none;color:var(--red)">타이머 취소</button>
+    <button class="ghost" id="sleepClose">닫기</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let state = {}, ws, toastT;
+
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+function buzz(){ try{navigator.vibrate&&navigator.vibrate(12)}catch{} }
+function lsGet(k, d){ try{ return localStorage.getItem(k) ?? d; }catch{ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch{} }
+const esc = x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// 안드로이드 앱 안에서는 네이티브 브리지로, 브라우저에서는 Python 서버(HTTP/WebSocket)로 통신합니다.
+const Native = window.AndroidBridge || null;
+const nativePending = {}; let nativeSeq = 0;
+function nativeCall(method, args){
+  return new Promise((resolve, reject)=>{
+    const id = ++nativeSeq; nativePending[id] = {resolve, reject};
+    Native.call(method, JSON.stringify(args||{}), id);
+  });
+}
+window.__nativeResult = (id, ok, data) => {
+  const p = nativePending[id]; if(!p) return; delete nativePending[id];
+  ok ? p.resolve(data) : p.reject(new Error((data && data.error) || "오류"));
+};
+window.__nativeEvent = m => { if(m.type==="state"){ state=m; render(); } };
+
+async function api(path, body){
+  if(Native) return nativeCall(path.replace("/api/",""), body);
+  const r = await fetch(path, body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||r.statusText);
+  return d;
+}
+
+// ---------- 웹소켓 (상태 수신 + 키 전송) ----------
+function connectWS(){
+  if(Native) return;
+  ws = new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");
+  ws.onmessage = e => { const m=JSON.parse(e.data);
+    if(m.type==="state"){ state=m; render(); } else if(m.type==="error"){ toast(m.message); } };
+  ws.onclose = () => { $("#dot").className="dot"; $("#tvSub").textContent="서버 연결 끊김 · 재시도 중…"; setTimeout(connectWS,1500); };
+}
+function send(obj){
+  if(Native){ const {type, ...args} = obj; nativeCall(type, args).catch(e=>toast(e.message)); return; }
+  if(ws && ws.readyState===1) ws.send(JSON.stringify(obj));
+  else toast("서버와 연결되어 있지 않습니다");
+}
+function key(k, direction="SHORT"){ send({type:"key", key:k, direction}); }
+
+function render(){
+  const ok = state.connected;
+  $("#dot").className = "dot " + (ok ? "on" : state.pairing ? "wait" : "");
+  $("#tvName").textContent = state.name || (state.host ? state.host : "연결 안 됨");
+  let sub = "TV를 선택하세요";
+  if(state.pairing) sub = "페어링 대기 중";
+  else if(ok){
+    sub = state.is_on===false ? "대기 모드" : (state.current_app ? state.current_app : "연결됨");
+  } else if(state.host) sub = "재연결 중…";
+  $("#tvSub").textContent = sub;
+  document.body.classList.toggle("disabled", !ok);
+  const v = state.volume;
+  if(v && v.max){ $("#volFill").style.width = (v.muted?0:v.level/v.max*100)+"%";
+    $("#volLabel").textContent = v.muted ? "MUTE" : v.level; }
+  $("#disconnectBtn").style.display = state.host ? "flex" : "none";
+  $("#repairBtn").style.display = state.host && !state.pairing ? "flex" : "none";
+  renderSleep();
+  if(state.pairing){ showSheet(); showPair(true); }
+}
+
+// ---------- 버튼 (누르고 있으면 반복) ----------
+document.querySelectorAll("[data-key]").forEach(b=>{
+  let delay, rep;
+  const stop = () => { clearTimeout(delay); clearInterval(rep); b.classList.remove("pressed"); };
+  b.addEventListener("pointerdown", e=>{
+    e.preventDefault(); b.classList.add("pressed"); buzz(); key(b.dataset.key);
+    if(b.hasAttribute("data-repeat")){
+      delay = setTimeout(()=>{ rep = setInterval(()=>key(b.dataset.key), 120); }, 400);
+    }
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev, stop));
+  b.addEventListener("contextmenu", e=>e.preventDefault());
+});
+
+// ---------- 바로가기: YouTube / TV / Netflix ----------
+const APPS = [
+  {name:"YouTube", link:"https://www.youtube.com", color:"#ff4e45",
+   icon:'<svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="#ff0033"/><path d="M10 9v6l5.2-3z" fill="#fff"/></svg>'},
+  {name:"TV", tvInput:true, color:"#8ab4f8",
+   icon:'<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2" fill="none" stroke="#8ab4f8" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="#8ab4f8" stroke-width="2" stroke-linecap="round"/></svg>'},
+  {name:"Netflix", link:"https://www.netflix.com/title", color:"#e50914",
+   icon:'<svg viewBox="0 0 24 24"><path d="M6 2h4l4 11V2h4v20h-4L10 11v11H6z" fill="#e50914"/></svg>'},
+];
+
+// TV 버튼 = 외부입력을 TV(동축/안테나 튜너)로 전환. TV 제조사마다 반응하는 키가 달라서 방식을 고를 수 있게 함
+const TV_MODES = [
+  {key:"TV", label:"TV 키 (라이브 TV 튜너)", desc:"대부분의 Google TV 내장 TV에서 동축(안테나) 입력으로 전환"},
+  {key:"TV_TERRESTRIAL_DIGITAL", label:"지상파 디지털", desc:"안테나로 받는 디지털 방송으로 전환"},
+  {key:"TV_ANTENNA_CABLE", label:"안테나 / 케이블 전환", desc:"누를 때마다 안테나↔케이블"},
+  {key:"TV_INPUT", label:"입력 목록 열기", desc:"TV 화면에서 직접 입력을 고름"},
+];
+// 저장된 "TV 앱" (홈 화면의 TV 타일로 열리는 라이브 TV 앱 패키지)
+function tvApp(){ return lsGet("tvApp", ""); }
+function tvMode(){
+  const k = lsGet("tvInputKey", tvApp() ? "APP" : "TV");
+  if(k==="APP" && tvApp()) return {key:"APP", label:"TV 앱 실행", desc:tvApp()};
+  return TV_MODES.find(m=>m.key===k) || TV_MODES[0];
+}
+function switchToTv(){
+  const m = tvMode();
+  if(m.key==="APP") send({type:"launch", link:tvApp()});
+  else key(m.key);
+  const n = +lsGet("tvHintCount", "0");
+  if(m.key!=="APP" && n < 2){ lsSet("tvHintCount", n+1); toast("TV로 안 바뀌면: TV 방송을 켠 상태에서 TV 버튼을 길게 눌러 '지금 화면 저장'"); }
+}
+const LAUNCHERS = /launcher|tvlauncher|\.home|settings/i;
+function closeTvModes(){ $("#tvModeSheet").classList.remove("show"); }
+function openTvModes(){
+  const list = $("#tvModeList"); list.innerHTML = "";
+  const cur = tvMode().key, app = state.current_app || "";
+
+  // 1) 지금 TV에 나오는 앱을 TV 버튼으로 저장 (가장 확실한 방법)
+  const learn = document.createElement("button");
+  const canLearn = state.connected && app && !LAUNCHERS.test(app);
+  learn.innerHTML = `<span class="info"><b>📺 지금 TV 화면을 TV 버튼으로 저장</b><small>${
+    !state.connected ? "TV에 연결된 상태에서 사용하세요" :
+    !app ? "TV에서 방송 화면을 켜면 앱 이름이 표시됩니다" :
+    LAUNCHERS.test(app) ? `지금은 홈 화면(${esc(app)})입니다. 홈에서 TV를 선택해 방송을 켠 뒤 다시 여세요` :
+    `현재 앱: ${esc(app)}`}</small></span>`;
+  learn.disabled = !canLearn; if(!canLearn) learn.style.opacity = .6;
+  learn.onclick = ()=>{ lsSet("tvApp", app); lsSet("tvInputKey","APP"); lsSet("tvHintCount","9");
+    closeTvModes(); toast("저장했습니다. 이제 TV 버튼이 이 화면을 엽니다"); };
+  list.appendChild(learn);
+
+  // 2) 저장된 TV 앱
+  if(tvApp()){
+    const b = document.createElement("button"); if(cur==="APP") b.classList.add("current");
+    b.innerHTML = `<span class="info"><b>저장된 TV 앱 실행</b><small>${esc(tvApp())}</small></span>${cur==="APP"?'<span class="badge on">사용 중</span>':''}`;
+    b.onclick = ()=>{ lsSet("tvInputKey","APP"); closeTvModes(); toast("TV 버튼: 저장된 TV 앱"); send({type:"launch", link:tvApp()}); };
+    list.appendChild(b);
+  }
+
+  // 3) 키 신호 방식 (TV 제조사에 따라 동작)
+  TV_MODES.forEach(m=>{ const b=document.createElement("button");
+    if(m.key===cur) b.classList.add("current");
+    b.innerHTML = `<span class="info"><b>${m.label}</b><small>${m.desc}</small></span>${m.key===cur?'<span class="badge on">사용 중</span>':''}`;
+    b.onclick = ()=>{ lsSet("tvInputKey", m.key); lsSet("tvHintCount","9"); closeTvModes(); toast("TV 버튼: "+m.label); key(m.key); };
+    list.appendChild(b); });
+  $("#tvModeSheet").classList.add("show");
+}
+$("#tvModeClose").onclick = closeTvModes;
+$("#tvModeSheet").addEventListener("click", e=>{ if(e.target.id==="tvModeSheet") closeTvModes(); });
+
+const appsEl = $("#apps");
+APPS.forEach(a=>{ const b=document.createElement("button"); b.style.color=a.color;
+  b.innerHTML = a.icon + `<span>${a.name}</span>`; b.setAttribute("aria-label", a.name);
+  let hold, held = false;
+  if(a.tvInput){
+    // 길게 누르면 전환 방식 선택
+    b.addEventListener("pointerdown", ()=>{ held=false; hold=setTimeout(()=>{ held=true; buzz(); openTvModes(); }, 600); });
+    ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev, ()=>clearTimeout(hold)));
+    b.addEventListener("contextmenu", e=>e.preventDefault());
+  }
+  b.onclick=()=>{ if(held){ held=false; return; } buzz(); a.tvInput ? switchToTv() : send({type:"launch", link:a.link}); };
+  appsEl.appendChild(b); });
+
+// ---------- 키보드 입력 ----------
+$("#kbdBtn").onclick = ()=>{ const k=$("#kbd"); k.classList.toggle("show"); if(k.classList.contains("show")) $("#kbdInput").focus(); };
+function sendText(){ const t=$("#kbdInput").value; if(!t) return; send({type:"text", text:t}); $("#kbdInput").value=""; toast("전송: "+t); }
+$("#kbdSend").onclick = sendText;
+$("#kbdInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); sendText(); } });
+
+// PC 키보드 단축키
+const KEYMAP = {ArrowUp:"DPAD_UP",ArrowDown:"DPAD_DOWN",ArrowLeft:"DPAD_LEFT",ArrowRight:"DPAD_RIGHT",
+  Enter:"DPAD_CENTER",Backspace:"BACK",Escape:"BACK",h:"HOME"," ":"MEDIA_PLAY_PAUSE",
+  "+":"VOLUME_UP","=":"VOLUME_UP","-":"VOLUME_DOWN",m:"VOLUME_MUTE",p:"POWER"};
+document.addEventListener("keydown", e=>{
+  if(e.target.tagName==="INPUT" || document.querySelector(".sheet.show")) return;
+  const k = KEYMAP[e.key]; if(k){ e.preventDefault(); key(k); }
+});
+
+// ---------- 연결 시트 ----------
+function showSheet(){ $("#sheet").classList.add("show"); }
+function hideSheet(){ $("#sheet").classList.remove("show"); }
+function showPair(on){ $("#stepFind").style.display=on?"none":"block"; $("#stepPair").style.display=on?"block":"none";
+  if(on) setTimeout(()=>$("#codeInput").focus(),50); }
+
+let scanning=false;
+async function scan(){
+  if(scanning) return; scanning=true;
+  const list=$("#tvList"), btn=$("#rescan");
+  btn.disabled=true; btn.textContent="검색 중…";
+  list.innerHTML='<p><span class="spin"></span>같은 Wi-Fi에서 Google TV를 찾는 중… (약 5~10초)</p>';
+  try{
+    const res = await api("/api/discover");
+    const tvs = Array.isArray(res) ? res : (res.tvs || []);
+    const info = Array.isArray(res) ? "" : (res.info || "");
+    list.innerHTML = tvs.length ? "" :
+      "<p>TV를 찾지 못했습니다.<br>· TV가 켜져 있고 휴대폰과 같은 Wi-Fi인지 확인하세요 (게스트 Wi-Fi는 불가)<br>· TV 설정 → 네트워크에서 IP를 확인해 아래에 직접 입력해 보세요</p>";
+    if(info) list.insertAdjacentHTML("beforeend", `<p class="diag">${esc(info)}</p>`);
+    tvs.forEach(t=>{
+      const b=document.createElement("button");
+      if(t.connected) b.classList.add("current");
+      const badge = t.connected ? '<span class="badge on">연결됨</span>' : t.paired ? '<span class="badge">페어링됨</span>' : t.saved ? '<span class="badge">최근 사용</span>' : "";
+      b.innerHTML=`<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <span class="info"><b>${esc(t.name)}</b><small>${esc(t.host)}</small></span>${badge}`;
+      b.onclick=()=> t.connected ? hideSheet() : connectTo(t.host);
+      list.insertBefore(b, list.querySelector(".diag"));
+    });
+  }catch(e){ list.innerHTML=`<p>검색 실패: ${esc(e.message)}</p>`; }
+  finally{ scanning=false; btn.disabled=false; btn.textContent="다시 검색"; }
+}
+async function connectTo(host, forcePair=false){
+  toast(forcePair ? "TV에 새 코드를 표시하는 중…" : "연결 중… "+host);
+  try{
+    const r = await api("/api/connect", forcePair ? {host, force_pair:true} : {host});
+    lsSet("lastHost", host);
+    if(r.status==="pairing"){ showPair(true); }
+    else if(r.status==="reconnecting"){ toast("페어링된 TV입니다. 자동으로 다시 연결하는 중…"); hideSheet(); }
+    else { toast("연결됨: "+(r.name||host)); hideSheet(); }
+  }catch(e){ toast(e.message); }
+}
+$("#repairBtn").onclick = ()=>{ if(state.host && confirm("TV에 새 코드를 표시합니다. 계속할까요?")) connectTo(state.host, true); };
+$("#setupBtn").onclick = ()=>{ showPair(false); showSheet(); scan(); };
+$("#rescan").onclick = scan;
+$("#closeSheet").onclick = hideSheet;
+$("#ipConnect").onclick = ()=>{ const h=$("#ipInput").value.trim(); if(h) connectTo(h); };
+$("#disconnectBtn").onclick = async ()=>{ await api("/api/disconnect",{}); toast("연결 해제됨"); };
+$("#pairBtn").onclick = async ()=>{
+  const code=$("#codeInput").value.trim(); if(code.length!==6) return toast("6자리 코드를 입력하세요");
+  try{ await api("/api/pair",{code}); $("#codeInput").value=""; toast("페어링 완료!"); showPair(false); hideSheet(); }
+  catch(e){ toast(e.message); }
+};
+$("#codeInput").addEventListener("keydown", e=>{ if(e.key==="Enter") $("#pairBtn").click(); });
+$("#pairCancel").onclick = async ()=>{ await api("/api/disconnect",{}).catch(()=>{}); showPair(false); };
+$("#sheet").addEventListener("click", e=>{ if(e.target.id==="sheet" && !state.pairing) hideSheet(); });
+
+// ---------- 터치패드 (마우스 패드처럼 밀어서 이동) ----------
+// TV 리모컨 프로토콜에는 마우스 커서가 없어서, 공식 Google TV 앱처럼 손가락 이동을 방향키로 바꿔 보냅니다.
+const ICON_PAD = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18M12 15v5"/></svg>';
+const ICON_DPAD = '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
+function setNavMode(mode){
+  $("#nav").classList.toggle("pad", mode==="pad");
+  $("#navToggle").innerHTML = mode==="pad" ? ICON_DPAD : ICON_PAD;
+  $("#navToggle").title = mode==="pad" ? "방향키로 전환" : "터치패드로 전환";
+  lsSet("navMode", mode);
+}
+$("#navToggle").onclick = ()=>{ buzz(); setNavMode($("#nav").classList.contains("pad") ? "dpad" : "pad"); };
+setNavMode(lsGet("navMode","dpad"));
+
+(function touchpad(){
+  const pad = $("#touchpad"), dot = $("#tpDot"), arrow = $("#tpArrow");
+  const STEP = 38;               // 이 거리(px)를 밀 때마다 한 칸 이동
+  let id=null, sx, sy, lx, ly, ax, ay, t0, moved, longTimer, longFired, hist;
+  const ROT = {DPAD_RIGHT:-45, DPAD_DOWN:45, DPAD_LEFT:135, DPAD_UP:-135};
+  function flash(k){ arrow.style.transform = `rotate(${ROT[k]}deg)`; arrow.classList.add("show");
+    requestAnimationFrame(()=>requestAnimationFrame(()=>arrow.classList.remove("show"))); }
+  function step(k){ key(k); flash(k); try{navigator.vibrate&&navigator.vibrate(6)}catch{} }
+  function place(x,y){ const r = pad.getBoundingClientRect(); dot.style.left=(x-r.left)+"px"; dot.style.top=(y-r.top)+"px"; }
+  pad.addEventListener("pointerdown", e=>{
+    if(id!==null) return; id=e.pointerId; pad.setPointerCapture(id);
+    sx=lx=e.clientX; sy=ly=e.clientY; ax=ay=0; t0=Date.now(); moved=false; longFired=false; hist=[[t0,sx,sy]];
+    pad.classList.add("active"); place(sx,sy);
+    longTimer = setTimeout(()=>{ if(!moved){ longFired=true; buzz(); key("DPAD_CENTER","START_LONG"); } }, 550);
+  });
+  pad.addEventListener("pointermove", e=>{
+    if(e.pointerId!==id) return;
+    const x=e.clientX, y=e.clientY; ax += x-lx; ay += y-ly; lx=x; ly=y; place(x,y);
+    const now=Date.now(); hist.push([now,x,y]); while(hist.length>2 && now-hist[0][0]>100) hist.shift();
+    if(!moved && Math.hypot(x-sx,y-sy) > 10){ moved=true; clearTimeout(longTimer); }
+    if(longFired) return;
+    // 주된 방향으로만 이동 (대각선 떨림 방지)
+    while(Math.abs(ax) >= STEP || Math.abs(ay) >= STEP){
+      if(Math.abs(ax) >= Math.abs(ay)){ step(ax>0?"DPAD_RIGHT":"DPAD_LEFT"); ax -= Math.sign(ax)*STEP; ay = 0; }
+      else { step(ay>0?"DPAD_DOWN":"DPAD_UP"); ay -= Math.sign(ay)*STEP; ax = 0; }
+    }
+  });
+  function end(e){
+    if(e.pointerId!==id) return; id=null; clearTimeout(longTimer); pad.classList.remove("active");
+    if(longFired){ key("DPAD_CENTER","END_LONG"); return; }
+    if(!moved && Date.now()-t0 < 450){ buzz(); key("DPAD_CENTER"); return; }
+    // 빠르게 튕기면 몇 칸 더 이동
+    const [t1,x1,y1] = hist[0], dt = Date.now()-t1, vx=(lx-x1)/Math.max(dt,1), vy=(ly-y1)/Math.max(dt,1), v=Math.hypot(vx,vy);
+    if(e.type==="pointerup" && v > 1.1){
+      const k = Math.abs(vx)>=Math.abs(vy) ? (vx>0?"DPAD_RIGHT":"DPAD_LEFT") : (vy>0?"DPAD_DOWN":"DPAD_UP");
+      const extra = Math.min(6, Math.round((v-0.8)*3));
+      for(let i=0;i<extra;i++) setTimeout(()=>step(k), 70*(i+1));
+    }
+  }
+  pad.addEventListener("pointerup", end); pad.addEventListener("pointercancel", end);
+  pad.addEventListener("contextmenu", e=>e.preventDefault());
+})();
+
+// ---------- 취침 타이머 ----------
+const SLEEP_OPTIONS = [15, 30, 45, 60, 90, 120];
+function sleepLeftMin(){ const at = state.sleep_at||0; return at > Date.now() ? Math.ceil((at-Date.now())/60000) : 0; }
+function fmtMin(m){ return m >= 60 ? `${Math.floor(m/60)}시간${m%60?` ${m%60}분`:""}` : `${m}분`; }
+function renderSleep(){
+  const left = sleepLeftMin(), badge = $("#sleepBadge");
+  $("#sleepBtn").classList.toggle("active", left>0);
+  badge.hidden = !left; badge.textContent = left >= 60 ? Math.floor(left/60)+"h" : left;
+  const now = $("#sleepNow");
+  if(left){ const t = new Date(state.sleep_at);
+    now.style.display="block";
+    now.textContent = `🌙 ${fmtMin(left)} 후 (${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}) TV가 꺼집니다`; }
+  else now.style.display="none";
+  $("#sleepCancel").style.display = left ? "flex" : "none";
+}
+setInterval(renderSleep, 20000);
+SLEEP_OPTIONS.forEach(m=>{ const b=document.createElement("button"); b.textContent=fmtMin(m);
+  b.onclick=()=>setSleep(m); $("#sleepGrid").appendChild(b); });
+async function setSleep(minutes){
+  try{
+    const r = await api("/api/sleep",{minutes});
+    state.sleep_at = r.sleep_at||0; renderSleep();
+    toast(minutes ? `🌙 ${fmtMin(minutes)} 후 TV가 꺼집니다` : "취침 타이머를 취소했습니다");
+    if(minutes) $("#sleepSheet").classList.remove("show");
+  }catch(e){ toast(e.message); }
+}
+$("#sleepBtn").onclick = ()=>{ renderSleep(); $("#sleepSheet").classList.add("show"); };
+$("#sleepClose").onclick = ()=>$("#sleepSheet").classList.remove("show");
+$("#sleepCancel").onclick = ()=>setSleep(0);
+$("#sleepSheet").addEventListener("click", e=>{ if(e.target.id==="sleepSheet") $("#sleepSheet").classList.remove("show"); });
+
+// 안드로이드 뒤로가기 버튼: 열린 창을 먼저 닫음 (true면 처리됨)
+window.__onBack = () => {
+  if($("#tvModeSheet").classList.contains("show")){ closeTvModes(); return true; }
+  if($("#sleepSheet").classList.contains("show")){ $("#sleepSheet").classList.remove("show"); return true; }
+  if($("#sheet").classList.contains("show") && !state.pairing){ hideSheet(); return true; }
+  if($("#kbd").classList.contains("show")){ $("#kbd").classList.remove("show"); return true; }
+  return false;
+};
+
+// ---------- 시작 ----------
+(async ()=>{
+  connectWS();
+  $("#ipInput").value = lsGet("lastHost", "");
+  try{
+    const s = await api("/api/state");
+    if(Native && s.type==="state"){ state=s; render(); }
+    if(!s.connected && !s.host){
+      // 최근 TV가 있으면 자동 재연결을 잠깐 기다렸다가, 그래도 안 되면 검색 화면 표시
+      if(s.saved) setTimeout(()=>{ if(!state.connected && !state.pairing && !state.host){ showSheet(); scan(); } }, 4000);
+      else { showSheet(); scan(); }
+    }
+  }catch{}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# 터미널 배포용:  cd site && npx wrangler deploy
+name = "googletv-remote"
+compatibility_date = "2026-10-01"
+
+[assets]
+directory = "."

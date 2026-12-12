@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+server/data/
+.venv/
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/
+*.jks
+*.keystore
+.idea/
+*.iml
+
+# 비밀 키 (공개 저장소에 올리지 않음)
+*.p12
